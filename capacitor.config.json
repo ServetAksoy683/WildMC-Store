@@ -1,0 +1,10 @@
+{
+  "appId": "com.wildmc.store",
+  "appName": "Wild MC Store",
+  "webDir": "www",
+  "backgroundColor": "#14110b",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# cap add android + cap sync'ten sonra calisir: ikon + HTTP izni
+RES=android/app/src/main/res
+MAN=android/app/src/main/AndroidManifest.xml
+
+# Sunucu http:// oldugu icin acik metin trafigine izin ver (zorunlu)
+if ! grep -q usesCleartextTraffic "$MAN"; then
+  sed -i 's/<application/<application android:usesCleartextTraffic="true"/' "$MAN"
+fi
+grep -n "usesCleartextTraffic" "$MAN"
+
+# Ikon: logo her zaman www/index.html icinden uretilir. Basarisiz olursa varsayilan ikonla devam edilir.
+set +e
+node -e "
+const fs=require('fs');
+const s=fs.readFileSync('www/index.html','utf8');
+const m=s.match(/const LOGO=\"data:image\/png;base64,([^\"]+)\"/);
+if(!m){process.exit(1)}
+fs.writeFileSync('logo-src.png',Buffer.from(m[1],'base64'));
+"
+if [ -s logo-src.png ] && convert logo-src.png -resize 48x48 /tmp/test-icon.png 2>/dev/null; then
+  rm -rf "$RES"/mipmap-anydpi-v26
+  for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+    d=${pair%%:*}; s=${pair##*:}
+    mkdir -p "$RES/mipmap-$d"
+    convert logo-src.png -resize ${s}x${s} "$RES/mipmap-$d/ic_launcher.png"
+    cp "$RES/mipmap-$d/ic_launcher.png" "$RES/mipmap-$d/ic_launcher_round.png"
+    cp "$RES/mipmap-$d/ic_launcher.png" "$RES/mipmap-$d/ic_launcher_foreground.png"
+  done
+  echo "Ikon uretildi"
+else
+  echo "UYARI: Ikon uretilemedi, varsayilan ikon kullanilacak"
+fi
+exit 0

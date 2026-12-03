@@ -1,0 +1,19 @@
+{
+  "name": "wildmc-store-desktop",
+  "productName": "Wild MC Store",
+  "version": "1.1.0",
+  "description": "Wild MC Store masaustu uygulamasi",
+  "author": "S-Entertainment",
+  "homepage": "https://github.com/ServetAksoy683/WildMC-Store",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "prepare-web": "node scripts/make-assets.js && node scripts/prepare.js",
+    "start": "node scripts/make-assets.js && node scripts/prepare.js && electron .",
+    "dist": "node scripts/make-assets.js && node scripts/prepare.js && electron-builder --config electron-builder.config.js --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "31.7.7",
+    "electron-builder": "24.13.3"
+  }
+}

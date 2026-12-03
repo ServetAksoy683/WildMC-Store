@@ -1,0 +1,45 @@
+name: Build Windows EXE
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Bagimliliklar
+        run: npm install
+      - name: Ikonlari ve web dosyasini hazirla
+        run: |
+          node scripts/make-assets.js
+          node scripts/prepare.js
+      - name: Kurulum dosyasini derle
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npx electron-builder --config electron-builder.config.js --win nsis --x64 --publish never || {
+            echo "UYARI: ikonlu derleme basarisiz, ikonsuz yeniden deneniyor"
+            rm -rf dist build/icon.ico build/icon.png build/installerSidebar.bmp
+            npx electron-builder --config electron-builder.config.js --win nsis --x64 --publish never
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WildMC-Store-Windows
+          path: desktop/dist/*.exe
+      - name: Release olarak yayinla
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete windows --yes --cleanup-tag || true
+          gh release create windows dist/WildMC-Store-Kurulum-*.exe --title "Wild MC Store - Windows kurulum" --notes "Otomatik derleme" --target "${GITHUB_SHA}"
