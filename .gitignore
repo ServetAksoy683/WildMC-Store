@@ -1,0 +1,9 @@
+node_modules/
+android/
+desktop/node_modules/
+desktop/dist/
+desktop/app/
+desktop/build/
+*.keystore
+ANDROID_KEYSTORE_B64.txt
+logo-src.png
