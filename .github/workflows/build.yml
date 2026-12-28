@@ -43,6 +43,25 @@ jobs:
           ./gradlew assembleDebug --no-daemon
       - name: APK adini duzenle
         run: cp android/app/build/outputs/apk/debug/app-debug.apk WildMC-Store.apk
+      - name: Imza kontrolu (onceki surumle ayni olmali)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+          cert() { "$SIGNER" verify --print-certs "$1" | grep -m1 'SHA-256' | awk '{print $NF}'; }
+          NEW=$(cert WildMC-Store.apk)
+          echo "Yeni imza: $NEW"
+          mkdir -p onceki
+          if gh release download latest -p WildMC-Store.apk -D onceki; then
+            OLD=$(cert onceki/WildMC-Store.apk)
+            echo "Onceki imza: $OLD"
+            if [ "$OLD" != "$NEW" ]; then
+              echo "::error::Imza degismis! ANDROID_KEYSTORE_B64 eski anahtar olmali. Yayin iptal edildi."
+              exit 1
+            fi
+          else
+            echo "::warning::Onceki surum indirilemedi, karsilastirma yapilmadi."
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: WildMC-Store-apk
