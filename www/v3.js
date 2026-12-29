@@ -76,6 +76,8 @@ function tiles(){
   if(S.info.collection)t.push(['col','grid','Koleksiyon','Setlerin 3D','#1f9d78']);
   if(S.info.daily&&daily&&daily.open)t.push(['daily','cal',daily.title||'Günlük Giriş',daily.canClaim?'Ödülün hazır!':daily.count+'/7 alındı','#d1453b',daily.canClaim]);
   t.push(['ai','spark','Wild Asistan','Her şeyi sor','#2876d6']);
+  t.push(['chat','send','Sohbet',SOC.unread()?SOC.unread()+' yeni mesaj':'Arkadaşlarınla konuş','#c2417a',SOC.unread()>0]);
+  t.push(['looks','spark','Görünümüm','Avatar ve çerçeve','#b7791f']);
   return `<div class="tiles">${t.map(([k,i,n,d,c,dot])=>`<button class="tile" style="--c:${c}" onclick="V3.go('${k}')">${dot?'<em></em>':''}<span>${ic(i,24)}</span><b>${esc(n)}</b><small>${esc(d)}</small></button>`).join('')}</div>`;
 }
 function storyRow(){
@@ -86,6 +88,7 @@ function storyRow(){
 const homeTop=()=>storyRow()+tiles();
 const profileTiles=()=>tiles();
 function go_(k){
+  if(k==='chat'){SOC.chats();return}if(k==='looks'){SOC.looks();return}
   if(k==='bp')open('bp');else if(k==='col')open('col');else if(k==='daily')open('daily');else if(k==='ai')open('ai');else if(k==='home'){closeAll();go('home')}else go(k);
   if(k==='bp')loadBp();if(k==='col')loadCol();if(k==='daily')loadDaily(true);
 }
@@ -99,7 +102,7 @@ function settingRows(){
    +li('Uygulama sürümü','V'+APP_VERSION,'V3.checkUpdate(true)','<span class="tag">Kontrol et</span>');
 }
 function toggle(k){LS.set(k,LS.get(k,'on')==='on'?'off':'on');render();effects()}
-const adminRows=()=>li('Uygulama teması','Yılbaşı, kış, Cadılar Bayramı',"V3.admTheme()")+li('Haberler, etkinlikler, hikayeler','Açılış pencereleri ve story paylaş',"V3.admFeed()")+li('Sipariş temizliği ve birleştirme','Onaylanan / reddedilenleri sil',"V3.admTools()");
+const adminRows=()=>li('Avatar mağazası','Yeni avatar ekle, fiyat belirle',"SOC.admOpen()")+li('Uygulama teması','Yılbaşı, kış, Cadılar Bayramı',"V3.admTheme()")+li('Haberler, etkinlikler, hikayeler','Açılış pencereleri ve story paylaş',"V3.admFeed()")+li('Sipariş temizliği ve birleştirme','Onaylanan / reddedilenleri sil',"V3.admTools()");
 
 /* ---------- akis: duyuru pencereleri + hikayeler ---------- */
 async function loadFeed(popup){
@@ -188,7 +191,7 @@ const dIcon=(r,s)=>{const x=DI[r.icon]||DI.gift;return PX.icon(x[0],x[1],s)};
 function dailyPage(){
   if(!daily)return spinner;if(daily.err)return fail(daily.err);
   const next=daily.count+1;
-  return head(esc(daily.title),daily.open?'Her gün bir ödül · 7. günde büyük sürpriz':'Etkinlik şu an kapalı')+`<div class="days">${daily.rewards.map((r,i)=>{const d=i+1,got=d<=daily.count,now=d===next&&daily.canClaim;return `<div class="day ${got?'got':''} ${now?'now':''} ${d===7?'big':''}" ${now?'onclick="V3.claimDaily()"':''}><small>${d}. GÜN</small><span class="dg" ${r.oraxen&&d!==7?`data-ox="${esc(r.oraxen)}"`:''}>${dIcon(r,44)}</span>${d===7?'<div id="v3d" class="v3d" data-show="frost"></div>':''}<b>${esc(r.name)}</b>${got?`<i>${PX.icon('check',null,18)}</i>`:''}</div>`}).join('')}</div>
+  return head(esc(daily.title),(daily.open?'Her gün bir ödül · 7. günde büyük sürpriz':'Etkinlik şu an kapalı')+(daily.end?' · Son gün: '+new Date(daily.end+'T12:00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long'}):''))+`<div class="days">${daily.rewards.map((r,i)=>{const d=i+1,got=d<=daily.count,now=d===next&&daily.canClaim;return `<div class="day ${got?'got':''} ${now?'now':''} ${d===7?'big':''}" ${now?'onclick="V3.claimDaily()"':''}><small>${d}. GÜN</small><span class="dg" ${r.oraxen&&d!==7?`data-ox="${esc(r.oraxen)}"`:''}>${dIcon(r,44)}</span>${d===7?'<div id="v3d" class="v3d" data-show="frost"></div>':''}<b>${esc(r.name)}</b>${got?`<i>${PX.icon('check',null,18)}</i>`:''}</div>`}).join('')}</div>
   <button class="btn full" style="margin-top:14px" ${daily.canClaim?'':'disabled'} onclick="V3.claimDaily()">${daily.canClaim?next+'. gün ödülünü al':daily.claimedToday?'Yarın yine gel':daily.count>=7?'Tüm ödülleri aldın':'Kapalı'}</button>
   <div class="hint" style="margin-top:12px">${ic('box',20)}<span>Ödüller oyundaysan hemen, değilsen girişinde envanterine eklenir.</span></div>`;
 }
@@ -320,7 +323,7 @@ function aiPage(){
   const sugg=['En uygun paket hangisi?','Battlepass ne veriyor?','Siparişim nerede?','İki ürünü karşılaştır'];
   return `<div class="ai ${ai.hist?'hist':''}"><aside><button class="btn full" onclick="V3.newChat()">${ic('plus',16)} Yeni sohbet</button><div class="hl">${ai.list.map(x=>`<div class="h ${x.id===ai.cur?'on':''}" onclick="V3.openChat('${x.id}')"><span>${esc(x.title)}</span><button onclick="event.stopPropagation();V3.delChat('${x.id}')">${ic('trash',15)}</button></div>`).join('')||'<p class="sub" style="text-align:center">Henüz sohbet yok</p>'}</div></aside>
   <section><header><button class="ib" onclick="back()">${ic('back',18)}</button><div class="orb"></div><h1>Wild Asistan<small>${S.info.ai?'Gemini destekli':'Henüz ayarlanmadı'}</small></h1><button class="ib mob" onclick="V3.toggleHist()">${ic('menu',18)}</button><button class="ib" onclick="V3.newChat()">${ic('plus',18)}</button></header>
-  <div class="msgs" id="msgs">${c&&c.msgs.length?c.msgs.map(m=>`<div class="msg ${m.role}">${m.role==='model'?'<div class="orb sm"></div>':''}<div>${md(m.role==='model'?PX.strip(m.text):m.text)}</div></div>`).join(''):`<div class="aihello"><div class="orb big"></div><h2>Merhaba ${esc(S.user)}!</h2><p>Mağaza, ürünler, fiyatlar ya da WildMC hakkında sor.</p>${sugg.map((s,i)=>`<button onclick="V3.ask(${i})">${s}</button>`).join('')}</div>`}${ai.busy?'<div class="msg model"><div class="orb sm"></div><div class="typing"><i></i><i></i><i></i></div></div>':''}</div>
+  <div class="msgs" id="msgs">${c&&c.msgs.length?c.msgs.map((m,i)=>`<div class="msg ${m.role}">${m.role==='model'?'<div class="orb sm"></div>':''}<div>${md(m.role==='model'?PX.strip(m.text):m.text)}</div></div>${SOC.cartCard(m,i)}`).join(''):`<div class="aihello"><div class="orb big"></div><h2>Merhaba ${esc(S.user)}!</h2><p>Mağaza, ürünler, fiyatlar ya da WildMC hakkında sor.</p>${sugg.map((s,i)=>`<button onclick="V3.ask(${i})">${s}</button>`).join('')}</div>`}${ai.busy?'<div class="msg model"><div class="orb sm"></div><div class="typing"><i></i><i></i><i></i></div></div>':''}</div>
   <div class="composer"><textarea id="ain" rows="1" placeholder="Bir şey sor…" oninput="V3.draft(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();V3.send()}">${esc(ai.draft)}</textarea><button class="send" onclick="V3.send()" ${ai.busy?'disabled':''}>${ic('send',20)}</button></div></section><div class="scrim" onclick="V3.toggleHist()"></div></div>`;
 }
 const SUGG=['En uygun paket hangisi?','Battlepass ne veriyor?','Siparişim nerede?','İki ürünü karşılaştır'];
@@ -331,10 +334,12 @@ async function send(text){
   if(!c){c={id:'c'+Date.now(),title:t.slice(0,40),msgs:[]};ai.list.unshift(c);ai.cur=c.id}
   c.msgs.push({role:'user',text:t});ai.draft='';ai.busy=true;saveChats();render();
   const mine=ai;
-  try{const r=await api('/api/chat',{method:'POST',body:{messages:c.msgs.slice(-16)}});c.msgs.push({role:'model',text:r.reply});sound('tick')}
+  try{const r=await api('/api/chat',{method:'POST',body:{messages:c.msgs.slice(-16).map(m=>({role:m.role,text:m.text}))}});c.msgs.push({role:'model',text:r.reply,cart:(r.cart||[]).length?r.cart:undefined});sound('tick')}
   catch(e){c.msgs.push({role:'model',text:'Hata: '+e.message})}
   mine.busy=false;if(mine===ai){saveChats();if(vt()==='ai')render()}
 }
+
+const aiMsg=i=>{const c=ai.list&&ai.list.find(x=>x.id===ai.cur);return c&&c.msgs[i]};
 
 /* ---------- yonetici ---------- */
 let adm={tab:'popups',theme:'',fx:true};
@@ -448,8 +453,8 @@ function after(key,changed){
     S.view[k]=ep.scrollTop;const v=S.view;ep.onscroll=()=>{v[k]=ep.scrollTop}}
   const ms=$('msgs');if(ms)ms.scrollTop=ms.scrollHeight;
 }
-async function onLogin(){await loadFeed(true);loadDaily().then(()=>{if(daily&&daily.canClaim&&daily.open){queue.push({id:'daily-'+new Date().toDateString(),type:'event',title:daily.title,text:(daily.count+1)+'. gün ödülün seni bekliyor: '+daily.rewards[daily.count].name,target:'daily'});if(!$('ov-popup'))showPopup()}})}
-function onLogout(){closeAll();F.popups=[];F.stories=[];queue=[];daily=bp=col=null;ai.user=''}
+async function onLogin(){SOC.refresh();await loadFeed(true);loadDaily().then(()=>{if(daily&&daily.canClaim&&daily.open){queue.push({id:'daily-'+new Date().toDateString(),type:'event',title:daily.title,text:(daily.count+1)+'. gün ödülün seni bekliyor: '+daily.rewards[daily.count].name,target:'daily'});if(!$('ov-popup'))showPopup()}})}
+function onLogout(){SOC.reset();closeAll();F.popups=[];F.stories=[];queue=[];daily=bp=col=null;ai.user=''}
 async function boot(){
   effects();
   if(S.token){render();await loadAll();if(S.token)onLogin()}else render();
@@ -457,11 +462,10 @@ async function boot(){
   setInterval(async()=>{if(document.hidden)return;try{const i=await api('/api/info',{auth:false});const th=S.info.theme;S.info=Object.assign(S.info,i);if(th!==i.theme)effects();checkUpdate()}catch(e){}},60000);
 }
 
-return {step,bpTab:t=>{S.view.tab=t;reBp()},bpItem:i=>{S.view.sel.i=i;S.view.sel.full=false;reBp()},bpFull:()=>{S.view.sel.full=!S.view.sel.full;reBp()},pages:P_,feed:F,boot,after,back:back_,sound,close,open,go:go_,pickCur,picked,gift,findPlayer,giftTo,homeTop,profileTiles,navExtra,settingRows,adminRows,toggle,newsCard,onLogin,onLogout,
+return {aiMsg,aiSave:saveChats,shrink,step,bpTab:t=>{S.view.tab=t;reBp()},bpItem:i=>{S.view.sel.i=i;S.view.sel.full=false;reBp()},bpFull:()=>{S.view.sel.full=!S.view.sel.full;reBp()},pages:P_,feed:F,boot,after,back:back_,sound,close,open,go:go_,pickCur,picked,gift,findPlayer,giftTo,homeTop,profileTiles,navExtra,settingRows,adminRows,toggle,newsCard,onLogin,onLogout,
  next:nextPopup,popGo,story,answer,open2fa,save2fa,claimDaily,pickBp,claimBp,reloadBp:()=>loadBp(),openSet,pickItem,hide,draft,send,ask:i=>send(SUGG[i]),
  newChat:()=>{ai.cur=null;ai.hist=false;render()},openChat:id=>{ai.cur=id;ai.hist=false;render()},toggleHist:()=>{ai.hist=!ai.hist;const a=document.querySelector('.ai');if(a)a.classList.toggle('hist',ai.hist)},
  delChat:id=>{ai.list=ai.list.filter(x=>x.id!==id);if(ai.cur===id)ai.cur=null;saveChats();render()},
  admTheme,pickTheme:k=>{adm.theme=k;render()},fxAll:()=>{adm.fx=!adm.fx;render()},saveTheme,admFeed,feedTab:k=>{adm.tab=k;render()},edit,upload,clearMedia:()=>{syncEdit();S.view.draft.image='';render()},saveEdit,delEdit,
  admTools:()=>open('admTools'),purge,merge,checkUpdate,doUpdate};
 })();
-V3.boot();

@@ -17,7 +17,8 @@ if ! grep -q REQUEST_INSTALL_PACKAGES "$MAN"; then
   sed -i 's#</manifest>#    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n</manifest>#' "$MAN"
 fi
 VER=$(node -p "require('./package.json').version")
-CODE=$(node -p "const v=require('./package.json').version.split('.').map(Number);v[0]*10000+v[1]*100+v[2]")
+# Her derlemede artan surum kodu: Android daha dusuk kodlu APK'yi kurmaz
+CODE=$(node -p "const v=require('./package.json').version.split('.').map(Number);(v[0]*10000+v[1]*100+v[2])*1000+(Number(process.env.GITHUB_RUN_NUMBER||0)%1000)")
 sed -i "s/versionCode [0-9]*/versionCode $CODE/; s/versionName \"[^\"]*\"/versionName \"$VER\"/" android/app/build.gradle
 grep -n "versionCode\|versionName" android/app/build.gradle
 
