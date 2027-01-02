@@ -77,7 +77,6 @@ function tiles(){
   if(S.info.daily&&daily&&daily.open)t.push(['daily','cal',daily.title||'Günlük Giriş',daily.canClaim?'Ödülün hazır!':daily.count+'/7 alındı','#d1453b',daily.canClaim]);
   t.push(['ai','spark','Wild Asistan','Her şeyi sor','#2876d6']);
   t.push(['chat','send','Sohbet',SOC.unread()?SOC.unread()+' yeni mesaj':'Arkadaşlarınla konuş','#c2417a',SOC.unread()>0]);
-  t.push(['looks','spark','Görünümüm','Avatar ve çerçeve','#b7791f']);
   return `<div class="tiles">${t.map(([k,i,n,d,c,dot])=>`<button class="tile" style="--c:${c}" onclick="V3.go('${k}')">${dot?'<em></em>':''}<span>${ic(i,24)}</span><b>${esc(n)}</b><small>${esc(d)}</small></button>`).join('')}</div>`;
 }
 function storyRow(){
@@ -88,7 +87,7 @@ function storyRow(){
 const homeTop=()=>storyRow()+tiles();
 const profileTiles=()=>tiles();
 function go_(k){
-  if(k==='chat'){SOC.chats();return}if(k==='looks'){SOC.looks();return}
+  if(k==='chat'){SOC.chats();return}if(k==='looks'){SOC.looks();return}if(k==='more'){return}
   if(k==='bp')open('bp');else if(k==='col')open('col');else if(k==='daily')open('daily');else if(k==='ai')open('ai');else if(k==='home'){closeAll();go('home')}else go(k);
   if(k==='bp')loadBp();if(k==='col')loadCol();if(k==='daily')loadDaily(true);
 }
@@ -102,7 +101,7 @@ function settingRows(){
    +li('Uygulama sürümü','V'+APP_VERSION,'V3.checkUpdate(true)','<span class="tag">Kontrol et</span>');
 }
 function toggle(k){LS.set(k,LS.get(k,'on')==='on'?'off':'on');render();effects()}
-const adminRows=()=>li('Avatar mağazası','Yeni avatar ekle, fiyat belirle',"SOC.admOpen()")+li('Uygulama teması','Yılbaşı, kış, Cadılar Bayramı',"V3.admTheme()")+li('Haberler, etkinlikler, hikayeler','Açılış pencereleri ve story paylaş',"V3.admFeed()")+li('Sipariş temizliği ve birleştirme','Onaylanan / reddedilenleri sil',"V3.admTools()");
+const adminRows=()=>li('Avatar ve çerçeveler','GIF yükle, fiyat belirle, kaldır',"SOC.admOpen()")+li('Uygulama teması','Yılbaşı, kış, Cadılar Bayramı',"V3.admTheme()")+li('Haberler, etkinlikler, hikayeler','Açılış pencereleri ve story paylaş',"V3.admFeed()")+li('Sipariş temizliği ve birleştirme','Onaylanan / reddedilenleri sil',"V3.admTools()");
 
 /* ---------- akis: duyuru pencereleri + hikayeler ---------- */
 async function loadFeed(popup){
@@ -248,27 +247,30 @@ function bpPage(){
   const l=ls.find(x=>x.level===sel.lv)||ls[0],prem=l[tierKey(sel.p)].length?sel.p:!sel.p,list=l[tierKey(prem)],s=state(l,prem);
   const idx=Math.min(sel.i||0,list.length-1),r=list[idx],set=setOf(r.oraxen),full=set&&sel.full;
   const days=bp.seasonEnd?Math.max(0,Math.ceil((new Date(bp.seasonEnd.slice(0,19))-Date.now())/864e5)):null;
-  const ready=ls.reduce((a,x)=>a+[true,false].filter(p=>x[tierKey(p)].length&&state(x,p)==='ready').length,0);
+  const claimable=[];ls.forEach(x=>[true,false].forEach(p=>{if(x[tierKey(p)].length&&state(x,p)==='ready')claimable.push([x.level,p])}));
   const tab=S.view.tab||'rw';
-  const many=list.length>1?` (${list.length} ödül)`:'';
-  const btn=s==='claimed'?`<button class="btn full" disabled>${PX.icon('check',null,16)} Alındı</button>`:s==='locked'?`<button class="btn full" disabled>${PX.icon('lock',null,16)} ${prem&&!bp.premium&&l.level<=bp.level?'Premium gerekli':l.level+'. seviyede'}</button>`:bp.claimMode!=='offline'?'<button class="btn full" disabled>Oyunda /battlepass ile al</button>':bp.online?'<button class="btn full" disabled>Oyundasın: /battlepass</button>':`<button class="btn full glow" onclick="V3.claimBp(${l.level},${prem})">Topla${many}</button>`;
-  const top=`<div class="ephdr"><div class="eptop"><button class="ib" onclick="back()">${ic('back',18)}</button><div class="lvl"><b>${bp.level}</b><small>SEVİYE</small></div>
-    <div class="epinfo"><small class="sn">${esc(bp.season||'Sezon 3')}</small><b>${esc(bp.seasonName||'Noel Sezonu')}</b><div class="xp"><i style="width:${100*bp.xp/bp.xpPerLevel}%"></i></div><small>${bp.xp} / ${bp.xpPerLevel} XP${days!=null?` · ${days} gün kaldı`:''}</small></div>
-    <span class="epass ${bp.premium?'on':''}">${PX.icon(bp.premium?'crown':'lock',null,22)}<small>${bp.premium?'Premium':'Ücretsiz'}</small></span></div>
-    <div class="eptabs"><button class="${tab==='rw'?'on':''}" onclick="V3.bpTab('rw')">Ödüller${ready?`<em>${ready}</em>`:''}</button><button class="${tab==='ms'?'on':''}" onclick="V3.bpTab('ms')">Görevler</button></div></div>`;
-  if(tab==='ms')return `<div class="bpwrap">`+top+`<div class="epms" id="eplist"><div class="shd"><span>Günlük görevler</span><button onclick="V3.reloadBp()">Yenile</button></div><div class="list">${(bp.missions||[]).length?bp.missions.map(m=>`<div class="li"><div class="t">${esc(PX.strip(m.name))}<div class="xp sm"><i style="width:${100*m.progress/(m.required||1)}%"></i></div><small>${m.progress} / ${m.required}</small></div><span class="chip y">+${m.xp} XP</span></div>`).join(''):'<div class="empty">Görev yok.</div>'}</div></div></div>`;
-  const cell=(x,p)=>{const items=x[tierKey(p)];if(!items.length)return '<div class="epc none"></div>';const z=state(x,p),on=x.level===l.level&&prem===p;
-    return `<button class="epc ${p?'prem':''} ${z} ${on?'sel':''}" onclick="V3.pickBp(${x.level},${p})"><span class="icons n${Math.min(items.length,3)}">${items.slice(0,3).map(it=>`<span>${rThumb(it,items.length>2?22:items.length>1?30:44)}${cnt(it)}</span>`).join('')}${items.length>3?`<b class="more">+${items.length-3}</b>`:''}</span>${items.map(it=>`<small>${esc(it.name)}</small>`).join('')}${z==='claimed'?`<i>${PX.icon('check',null,16)}</i>`:z==='locked'?`<i>${PX.icon('lock',null,14)}</i>`:''}</button>`};
-  const prev=`<div class="epprev"><div class="stage ${prem?'gold':'blue'}"><span class="rar">${l.level}. SEVİYE · ${prem?'PREMIUM':'ÜCRETSİZ'}</span>
-      ${r.oraxen?`<div id="v3d" class="v3d" data-show="${full?'player':'one'}" data-id="${esc(full?set.ids.join(','):r.oraxen)}"></div>`:`<div class="bigico">${rw(r,112)}</div>`}
-      <div class="ped"></div></div>
-      <b class="pname">${esc(full?set.name+' seti':r.name)}</b>
-      ${set?`<button class="btn ghost sm" onclick="V3.bpFull()">${full?'Sadece bu parça':'Setin tamamını gör'}</button>`:''}
-      ${list.length>1?`<div class="rlist">${list.map((it,i)=>`<button class="${i===idx&&!full?'on':''}" onclick="V3.bpItem(${i})">${rThumb(it,28)}<span>${esc(it.name)}</span></button>`).join('')}</div>`:''}
-      ${btn}</div>`;
-  return `<div class="bpwrap">${top}<div class="epbody">
-    <div class="eplist" id="eplist"><div class="ephead"><span>SV</span><span class="g">${PX.icon('crown',null,14)} Premium</span><span>Ücretsiz</span></div>
-      ${ls.map(x=>`<div class="eprow ${x.level<=bp.level?'done':''} ${x.level===bp.level?'cur':''}" data-lv="${x.level}"><em>${x.level}</em>${cell(x,true)}${cell(x,false)}</div>`).join('')}</div>${prev}</div></div>`;
+  const name=String(bp.seasonName||'Noel Sezonu').split(' '),first=name.shift();
+  const banner=`<div class="bpban"><button class="bpback" onclick="back()" aria-label="Geri">${ic('back',18)}</button>
+    <div class="bpt"><span class="sezon">${esc(bp.season||'Sezon 3')}</span><h2>${esc(first)} <b>${esc(name.join(' '))}</b></h2>${days!=null?`<small>${ic('clock',15)} ${days} gün kaldı</small>`:''}</div>
+    <div class="bpbadge"><img src="art-logo.webp" alt=""><b>Battlepass</b></div></div>`;
+  const tabs=`<div class="bptabs"><button class="${tab==='rw'?'on':''}" onclick="V3.bpTab('rw')">${ic('gift',18)} Ödüller${claimable.length?`<em>${claimable.length}</em>`:''}</button><button class="${tab==='ms'?'on':''}" onclick="V3.bpTab('ms')">${ic('flag',18)} Görevler</button></div>`;
+  const pct=Math.max(0,Math.min(100,100*bp.xp/(bp.xpPerLevel||1)));
+  const bottom=`<div class="bpxp"><div class="hex lv"><b>${bp.level}</b></div><small class="lvt">Seviye</small><div class="xpbar"><i style="width:${pct}%"></i><span><b>${bp.xp}</b> / ${bp.xpPerLevel} XP</span></div>
+    ${claimable.length&&bp.claimMode==='offline'?`<button class="btn" onclick="V3.claimBp(${claimable[0][0]},${claimable[0][1]})">${PX.icon('chestbox',null,18)} Ödülü Al (${claimable.length})</button>`:`<button class="btn" onclick="V3.bpTab('${tab==='ms'?'rw':'ms'}')">${PX.icon('crown',null,18)} ${tab==='ms'?'Ödüller':'XP Kazan'}</button>`}</div>`;
+  if(tab==='ms')return `<div class="bp33">${banner}<div class="bpgrid ms">${tabs}<div class="epms" id="eplist"><div class="shd"><span>Günlük görevler</span><button onclick="V3.reloadBp()">Yenile</button></div><div class="list">${(bp.missions||[]).length?bp.missions.map(m=>`<div class="li"><div class="t">${esc(PX.strip(m.name))}<div class="xp sm"><i style="width:${Math.min(100,100*m.progress/(m.required||1))}%"></i></div><small>${Math.min(m.progress,m.required)} / ${m.required}</small></div><span class="chip ${m.progress>=m.required?'g':'y'}">${m.progress>=m.required?'Tamam':'+'+m.xp+' XP'}</span></div>`).join(''):'<div class="empty">Bugün için görev yok.</div>'}</div>
+    ${bp.online===false?'<div class="hint">'+ic('bell',20)+'<span>Görev ilerlemesi oyundayken işlenir.</span></div>':''}</div>${bottom}</div></div>`;
+  const cell=(x,p)=>{const items=x[tierKey(p)];if(!items.length)return '<div class="bc none"></div>';const z=state(x,p),on=x.level===l.level&&prem===p;
+    return `<button class="bc ${p?'prem':''} ${z} ${on?'sel':''}" onclick="V3.pickBp(${x.level},${p})"><i>${z==='claimed'?PX.icon('check','green',18):z==='locked'?PX.icon('lock',null,16):''}</i><span class="icons n${Math.min(items.length,2)}">${items.slice(0,2).map(it=>`<span>${rThumb(it,items.length>1?30:50)}${cnt(it)}</span>`).join('')}</span>${items.length>2?`<small>+${items.length-2}</small>`:''}</button>`};
+  const rar=!prem?['Ücretsiz','free']:(r.oraxen||l.level%5===0)?['Efsanevi','leg']:['Premium','epic'];
+  const btn=s==='claimed'?`<button class="btn full" disabled>${PX.icon('check',null,16)} Alındı</button>`:s==='locked'?`<button class="btn full" disabled>${PX.icon('lock',null,16)} ${prem&&!bp.premium&&l.level<=bp.level?'Premium gerekli':l.level+'. seviyede açılır'}</button>`:bp.claimMode!=='offline'?'<button class="btn full" disabled>Oyundan al: /bp</button>':`<button class="btn full glow" onclick="V3.claimBp(${l.level},${prem})">Ödülü al</button>`;
+  const prev=`<aside class="bpprev ${rar[1]}"><h3>Seviye ${l.level} Ödülü</h3><div class="bpstage">${r.oraxen?`<div id="v3d" class="v3d" data-show="${full?'player':'one'}" data-id="${esc(full?set.ids.join(','):r.oraxen)}"></div>`:`<div class="bigico">${rw(r,128)}</div>`}</div>
+    <b class="pname">${esc(full?set.name+' seti':r.name)}${r.amount>1?' x'+r.amount:''}</b><span class="rchip">${PX.icon('star',null,13)} ${rar[0]}</span><small>${prem?'Sunucuda tarzını konuştur!':'Herkese açık ödül'}</small>
+    ${set?`<button class="btn ghost sm" onclick="V3.bpFull()">${full?'Sadece bu parça':'Setin tamamını gör'}</button>`:''}
+    ${list.length>1?`<div class="rlist">${list.map((it,i)=>`<button class="${i===idx&&!full?'on':''}" onclick="V3.bpItem(${i})">${rThumb(it,26)}<span>${esc(it.name)}</span></button>`).join('')}</div>`:''}
+    ${btn}</aside>`;
+  return `<div class="bp33">${banner}<div class="bpgrid">${tabs}<div class="bptrack">
+    <div class="blab"><div class="pl ${bp.premium?'on':''}">${PX.icon('crown',null,34)}<b>PREMIUM</b><span>${bp.premium?'Aktif '+ic('check',13):'Kapalı'}</span></div><div class="fl">${PX.icon('star','gray',30)}<b>Ücretsiz</b></div></div>
+    <div class="bcols" id="eplist">${ls.map(x=>`<div class="bcol ${x.level<=bp.level?'done':''} ${x.level===l.level?'sel':''}"><div class="hex"><b>${x.level}</b></div>${cell(x,true)}${cell(x,false)}</div>`).join('')}</div></div>${prev}${bottom}</div></div>`;
 }
 const reBp=()=>{sound('tick');render()};
 function pickBp(lv,p){const l=bp.levels.find(x=>x.level===lv);S.view.sel={lv,p,i:oxIndex(l[tierKey(p)])};reBp()}
@@ -448,9 +450,9 @@ function after(key,changed){
   if(slot){if(slot.dataset.show==='frost')showModel('frost',['frost_helmet','frost_chestplate','frost_leggings','frost_boots'],{player:true});else showModel(slot.dataset.show+slot.dataset.id,(slot.dataset.id||'').split(','),{player:slot.dataset.show==='player'})}
   if(vt()==='bp'&&!col)loadCol();
   document.body.classList.toggle('bpmode',vt()==='bp');orient(vt()==='bp');
-  const ep=$('eplist');if(ep){const k='sc_'+(S.view.tab||'rw');
-    if(S.view[k]!=null)ep.scrollTop=S.view[k];else{const row=ep.querySelector('.epc.sel');if(row)ep.scrollTop=row.getBoundingClientRect().top-ep.getBoundingClientRect().top-ep.clientHeight*.35}
-    S.view[k]=ep.scrollTop;const v=S.view;ep.onscroll=()=>{v[k]=ep.scrollTop}}
+  const ep=$('eplist');if(ep){const tab=S.view.tab||'rw',k='sc_'+tab,ax=tab==='rw'?'scrollLeft':'scrollTop';
+    if(S.view[k]!=null)ep[ax]=S.view[k];else if(tab==='rw'){const c=ep.querySelector('.bcol.sel');if(c)ep.scrollLeft=c.offsetLeft-(ep.clientWidth-c.offsetWidth)/2}
+    S.view[k]=ep[ax];const v=S.view;ep.onscroll=()=>{v[k]=ep[ax]}}
   const ms=$('msgs');if(ms)ms.scrollTop=ms.scrollHeight;
 }
 async function onLogin(){SOC.refresh();await loadFeed(true);loadDaily().then(()=>{if(daily&&daily.canClaim&&daily.open){queue.push({id:'daily-'+new Date().toDateString(),type:'event',title:daily.title,text:(daily.count+1)+'. gün ödülün seni bekliyor: '+daily.rewards[daily.count].name,target:'daily'});if(!$('ov-popup'))showPopup()}})}
@@ -462,7 +464,7 @@ async function boot(){
   setInterval(async()=>{if(document.hidden)return;try{const i=await api('/api/info',{auth:false});const th=S.info.theme;S.info=Object.assign(S.info,i);if(th!==i.theme)effects();checkUpdate()}catch(e){}},60000);
 }
 
-return {aiMsg,aiSave:saveChats,shrink,step,bpTab:t=>{S.view.tab=t;reBp()},bpItem:i=>{S.view.sel.i=i;S.view.sel.full=false;reBp()},bpFull:()=>{S.view.sel.full=!S.view.sel.full;reBp()},pages:P_,feed:F,boot,after,back:back_,sound,close,open,go:go_,pickCur,picked,gift,findPlayer,giftTo,homeTop,profileTiles,navExtra,settingRows,adminRows,toggle,newsCard,onLogin,onLogout,
+return {daily:()=>daily,aiMsg,aiSave:saveChats,shrink,step,bpTab:t=>{S.view.tab=t;reBp()},bpItem:i=>{S.view.sel.i=i;S.view.sel.full=false;reBp()},bpFull:()=>{S.view.sel.full=!S.view.sel.full;reBp()},pages:P_,feed:F,boot,after,back:back_,sound,close,open,go:go_,pickCur,picked,gift,findPlayer,giftTo,homeTop,profileTiles,navExtra,settingRows,adminRows,toggle,newsCard,onLogin,onLogout,
  next:nextPopup,popGo,story,answer,open2fa,save2fa,claimDaily,pickBp,claimBp,reloadBp:()=>loadBp(),openSet,pickItem,hide,draft,send,ask:i=>send(SUGG[i]),
  newChat:()=>{ai.cur=null;ai.hist=false;render()},openChat:id=>{ai.cur=id;ai.hist=false;render()},toggleHist:()=>{ai.hist=!ai.hist;const a=document.querySelector('.ai');if(a)a.classList.toggle('hist',ai.hist)},
  delChat:id=>{ai.list=ai.list.filter(x=>x.id!==id);if(ai.cur===id)ai.cur=null;saveChats();render()},

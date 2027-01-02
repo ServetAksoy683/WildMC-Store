@@ -1,4 +1,4 @@
-/* Wild MC Store 3.2: profil, avatar ve cerceveler, takip, sohbet, yorumlar, asistan sepeti */
+/* Wild MC Store 3.3: profil, avatar ve cerceveler, takip, sohbet, yorumlar, asistan sepeti */
 const SOC=(()=>{
 /* ---------- magaza avatarlari: 12x12 piksel ---------- */
 const C={k:'#17131a',w:'#ffffff',s:'#e8b48a',S:'#c98d63',h:'#5b3a1e',H:'#8a5a2b',y:'#f5c02c',Y:'#b0760d',r:'#e0352b',R:'#8f1414',g:'#4ea63a',G:'#2c6b1f',b:'#3d7bea',B:'#17418f',c:'#35d6d2',p:'#9b4dff',P:'#4b1d7a',o:'#f07c14',O:'#a84d06',a:'#b9c0cb',A:'#6d737f',n:'#ff9ec4',m:'#8a6231'};
@@ -33,6 +33,8 @@ function av(u,size=48){
   if(id==='skin'){const n=u.name||'';inner=`<b>${esc((n[0]||'?').toUpperCase())}</b>${mcOk(n)?`<img src="${avUrls(n)[0]}" data-n="0" data-u="${esc(n)}" alt="" onerror="SOC.skinFail(this)">`:''}`}
   else if(u.img)inner=`<img class="soft" src="${esc(S.api+'/media/'+encodeURIComponent(u.img))}" alt="">`;
   else inner=`<img src="${pix(id)}" alt="">`;
+  if(u.fimg){const f=`<img class="fimg" src="${esc(S.api+'/media/'+encodeURIComponent(u.fimg))}" alt="">`,back=u.fmode==='back';
+    return `<span class="frm fcus ${back?'fback':'fover'}" style="--s:${size}px">${back?f:''}<span class="avi">${inner}</span>${back?'':f}</span>`}
   return `<span class="frm fr-${frame}" style="--s:${size}px"><span class="avi">${inner}</span></span>`;
 }
 function skinFail(im){const n=+im.dataset.n+1,u=avUrls(im.dataset.u);if(n<u.length){im.dataset.n=n;im.src=u[n]}else im.remove()}
@@ -64,7 +66,7 @@ function userPage(){
   const u=d.user,mutual=d.iFollow&&d.followsMe;
   return `<div class="back" onclick="back()">${ic('back',18)} Geri</div><div class="prof">${av(u,128)}<h2>${esc(u.name)}</h2>${d.followsMe&&!d.self?`<span class="tag">${mutual?'Karşılıklı takip':'Seni takip ediyor'}</span>`:''}<p>${esc(d.bio||(d.self?'Henüz bir şey yazmadın.':''))}</p>
   <div class="counts"><button onclick="SOC.list('followers')"><b>${d.followers.length}</b><small>Takipçi</small></button><button onclick="SOC.list('following')"><b>${d.following.length}</b><small>Takip</small></button></div></div>
-  ${d.self?`<button class="btn full" onclick="SOC.looks('avatar')">Avatar ve çerçeve değiştir</button>
+  ${d.self?`<button class="btn full" onclick="SOC.looks('avatar')">Keşfet: avatar ve çerçeveler</button>
     <div class="field" style="margin-top:14px"><label>Hakkımda</label><textarea class="inp" id="bio" maxlength="160">${esc(d.bio)}</textarea></div><button class="btn ghost full" onclick="SOC.saveBio()">Kaydet</button>`
   :`<div class="bar"><button class="btn ${d.iFollow?'ghost':''}" onclick="SOC.follow(${!d.iFollow})">${d.iFollow?'Takibi bırak':'Takip et'}</button><button class="btn ${mutual?'':'ghost'}" ${mutual?'':'disabled'} onclick="SOC.chat('${esc(u.name)}')">Mesaj gönder</button></div>
     ${mutual?'':`<div class="hint" style="margin-top:12px">${ic('lock',20)}<span>Mesajlaşmak için birbirinizi takip etmeniz gerekir.</span></div>`}`}`;
@@ -84,11 +86,11 @@ async function saveBio(){const v=S.view,b=$('bio').value;try{await api('/api/pro
 function looks(tab){nav('looks',{tab:tab||'avatar'});loadCos()}
 async function loadCos(){try{cos=await api('/api/cos');me=cos.me}catch(e){cos={err:e.message}}if(vt()==='looks')render()}
 const coinPr=n=>pr(n,'coin');
-function preview(it){const m=myself();return it.kind==='frame'?Object.assign({},m,{frame:it.id}):{name:m.name,avatar:it.id,img:it.img,frame:m.frame}}
+function preview(it){const m=myself();return it.kind==='frame'?Object.assign({},m,{frame:it.id,fimg:it.custom?it.img:'',fmode:it.mode}):{name:m.name,avatar:it.id,img:it.img,frame:m.frame,fimg:m.fimg,fmode:m.fmode}}
 function looksPage(){
   if(!cos)return spin;if(cos.err)return fail(cos.err);const tab=S.view.tab,m=cos.me;
   const items=cos.items.filter(i=>i.kind===tab);
-  return head('Görünümüm','Avatarın kendi skinin ya da mağaza avatarı olabilir')+`<div class="prof sm">${av(m,104)}${S.balance!==null?`<span class="tag">Bakiyen ${coinPr(S.balance)}</span>`:''}</div>
+  return head('Keşfet','Avatarlar ve profil çerçeveleri · hareketli olanlar dahil')+`<div class="prof sm">${av(m,104)}${S.balance!==null?`<span class="tag">Bakiyen ${coinPr(S.balance)}</span>`:''}</div>
   <div class="seg" style="width:100%;margin-bottom:12px">${[['avatar','Avatarlar'],['frame','Çerçeveler']].map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="SOC.tab('${k}')">${l}</button>`).join('')}</div>
   <div class="cosg">${items.map(i=>{const on=m[tab]===i.id;return `<button class="cos ${on?'on':''}" onclick="SOC.item('${i.id}')">${av(preview(i),64)}<b>${esc(i.name)}</b><small>${on?'Kullanılıyor':i.owned?(i.price?'Sende var':'Ücretsiz'):coinPr(i.price)}</small></button>`}).join('')}</div>`;
 }
@@ -202,21 +204,34 @@ function aiOk(i){
 }
 function aiNo(i){const m=aiMsg(i);if(!m||m.done)return;m.done='no';V3.aiSave();render()}
 
-/* ---------- yonetici: ozel avatar ---------- */
-function admOpen(){nav('admAv',{name:'',price:'',img:''});loadCos()}
+/* ---------- yonetici: avatar ve cerceve yonetimi ---------- */
+let admItems=null;
+function admOpen(){nav('admAv',{tab:'avatar',name:'',price:'',img:'',mode:'over'});admItems=null;admLoad()}
+async function admLoad(){try{admItems=(await api('/api/admin/cos')).items}catch(e){admItems={err:e.message}}if(vt()==='admAv')render()}
 function admPage(){
-  const v=S.view;
-  const mine=cos&&!cos.err?cos.items.filter(i=>i.img):[];
-  return head('Avatar ekle','Resmi yükle, adını ve fiyatını yaz')+`<div class="field"><label>Resim (kare önerilir)</label>${v.img?`<div class="prof sm">${av({avatar:'u_x',img:v.img,frame:'none'},96)}</div>`:''}<label class="btn ghost full" style="text-align:center">Resim seç<input type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="SOC.admUp(this)"></label></div>
+  const v=S.view,fr=v.tab==='frame';
+  const pv=v.img?(fr?{name:S.user,fimg:v.img,fmode:v.mode}:{avatar:'u_x',img:v.img}):null;
+  const list=!admItems?spin:admItems.err?fail(admItems.err):`<div class="list">${admItems.filter(i=>i.kind===v.tab&&i.id!=='skin'&&i.id!=='none').map(i=>`<div class="li admrow ${i.hidden?'off':''}">${av(preview(i),48)}<div class="t">${esc(i.name)}<small>${i.custom?'Senin eklediğin':i.hidden?'Kaldırıldı':'Hazır'}</small></div>
+    <input class="inp" id="pr_${i.id}" inputmode="numeric" value="${i.price}" aria-label="Fiyat"><button class="tag" onclick="SOC.admPrice('${i.id}')">Kaydet</button>${i.custom?`<button class="tag del" onclick="SOC.admDel('${i.id}')">Sil</button>`:`<button class="tag ${i.hidden?'':'del'}" onclick="SOC.admHide('${i.id}',${!i.hidden})">${i.hidden?'Geri getir':'Kaldır'}</button>`}</div>`).join('')}</div>`;
+  return head('Avatar ve çerçeveler','Ekle, fiyat belirle, kaldır · eklenenler Keşfet\'te görünür')+`<div class="seg" style="width:100%;margin-bottom:12px">${[['avatar','Avatarlar'],['frame','Çerçeveler']].map(([k,l])=>`<button class="${v.tab===k?'on':''}" onclick="SOC.admTab('${k}')">${l}</button>`).join('')}</div>
+  <div class="field"><label>${fr?'Çerçeve resmi (ortası saydam PNG ya da GIF)':'Profil resmi (PNG, JPG, WEBP ya da hareketli GIF, kare)'}</label>${pv?`<div class="prof sm">${av(pv,120)}</div>`:''}<label class="btn ghost full" style="text-align:center;cursor:pointer">${v.img?'Resmi değiştir':'Resim / GIF seç'}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none" onchange="SOC.admUp(this)"></label></div>
+  ${fr?`<div class="field"><label>Resim nasıl dursun?</label><select class="inp" onchange="S.view.mode=this.value;render()"><option value="over" ${v.mode==='over'?'selected':''}>Avatarın üstünde (ortası boş çerçeve)</option><option value="back" ${v.mode==='back'?'selected':''}>Avatarın arkasında (kenardan görünür)</option></select></div>`:''}
   <div class="field"><label>Ad</label><input class="inp" id="an" maxlength="30" value="${esc(v.name)}" oninput="S.view.name=this.value"></div>
   <div class="field"><label>Fiyat (${coinName()}, 0 = ücretsiz)</label><input class="inp" id="ap" inputmode="numeric" value="${esc(v.price)}" oninput="S.view.price=this.value"></div>
-  <button class="btn full" onclick="SOC.admSave()">Ekle</button>
-  <div class="list" style="margin-top:14px">${mine.map(i=>`<div class="li">${av({avatar:i.id,img:i.img},44)}<div class="t">${esc(i.name)}<small>${coinPr(i.price)}</small></div><button class="tag" onclick="SOC.admDel('${i.id}')">Sil</button></div>`).join('')}</div>`;
+  <button class="btn full" style="margin-bottom:16px" onclick="SOC.admSave()">Ekle</button>${list}`;
 }
-async function admUp(inp){const f=inp.files&&inp.files[0],v=S.view;if(!f)return;try{toast('Yükleniyor…');const data=await V3.shrink(f);const r=await fetch(S.api+'/api/admin/media',{method:'POST',headers:{Authorization:'Bearer '+S.token},body:data});const j=await r.json();if(!r.ok)throw new Error(j.message);v.img=j.media;if(S.view===v)render()}catch(e){toast(e.message||'Yüklenemedi')}}
-async function admSave(){const v=S.view;try{await api('/api/admin/avatars',{method:'POST',body:{name:v.name,price:Number(String(v.price).replace(',','.'))||0,image:v.img}});toast('Avatar eklendi');v.name=v.price=v.img='';await loadCos();render()}catch(e){toast(e.message)}}
-async function admDel(id){if(!confirm('Avatar silinsin mi? Kullananlar skinine döner.'))return;try{await api('/api/admin/avatars/'+id+'/delete',{method:'POST',body:{}});await loadCos();render()}catch(e){toast(e.message)}}
+function admTab(k){Object.assign(S.view,{tab:k,img:'',name:'',price:''});render()}
+/* GIF oldugu gibi yuklenir; diger resimler saydamlik korunarak PNG olarak kucultulur */
+function fitImg(f){return new Promise(res=>{if(f.type==='image/gif')return res(f);const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,512/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>res(b||f),'image/png')};im.onerror=()=>res(f);im.src=u})}
+async function admUp(inp){const f=inp.files&&inp.files[0],v=S.view;if(!f)return;try{toast('Yükleniyor…');const r=await fetch(S.api+'/api/admin/media',{method:'POST',headers:{Authorization:'Bearer '+S.token},body:await fitImg(f)});const j=await r.json();if(!r.ok)throw new Error(j.message);v.img=j.media;render()}catch(e){toast(e.message||'Yüklenemedi (dosya çok büyük olabilir).')}}
+const num=t=>{const n=Number(String(t).trim().replace(',','.')||0);return Number.isFinite(n)&&n>=0?n:null};
+async function admPost(path,body,msg){try{admItems=(await api(path,{method:'POST',body})).items;cos=null;toast(msg);render();refresh();return true}catch(e){toast(e.message);return false}}
+async function admSave(){const v=S.view,price=num(v.price);if(!v.img)return toast('Önce resim seç');if(price===null)return toast('Fiyat sayı olmalı');
+  const body={kind:v.tab,name:v.name,price,image:v.img,mode:v.mode};v.img=v.name=v.price='';if(!await admPost('/api/admin/cos',body,'Eklendi, Keşfet\'te görünüyor'))Object.assign(v,{img:body.image,name:body.name,price:String(price)}),render()}
+function admPrice(id){const price=num($('pr_'+id).value);if(price===null)return toast('Fiyat sayı olmalı');admPost('/api/admin/cos/update',{id,price},'Fiyat kaydedildi')}
+function admHide(id,hidden){if(hidden&&!confirm('Mağazadan kaldırılsın mı? Kullananlar varsayılana döner.'))return;admPost('/api/admin/cos/update',{id,hidden},hidden?'Kaldırıldı':'Geri getirildi')}
+function admDel(id){if(confirm('Tamamen silinsin mi? Kullananlar varsayılana döner.'))admPost('/api/admin/cos/delete',{id},'Silindi')}
 
-Object.assign(V3.pages,{uprof:{title:'Profil',html:userPage},looks:{title:'Görünüm',html:looksPage},inbox:{title:'Sohbet',html:inboxPage},dm:{raw:1,html:dmPage},admAv:{title:'Avatarlar',html:admPage}});
-return {av,skinFail,pix,refresh,reset,meCard,unread,user,list,follow,saveBio,looks,tab,item,buy,equip,chats:chatsOpen,find,chat,typing,send,stat,reviews,pickStar,revText,saveRev,delRev,cartCard,aiEdit,aiOk,aiNo,admOpen,admUp,admSave,admDel};
+Object.assign(V3.pages,{uprof:{title:'Profil',html:userPage},looks:{title:'Keşfet',html:looksPage},inbox:{title:'Sohbet',html:inboxPage},dm:{raw:1,html:dmPage},admAv:{title:'Avatarlar',html:admPage}});
+return {av,skinFail,pix,refresh,reset,meCard,unread,user,list,follow,saveBio,looks,tab,item,buy,equip,chats:chatsOpen,find,chat,typing,send,stat,reviews,pickStar,revText,saveRev,delRev,cartCard,aiEdit,aiOk,aiNo,admOpen,admUp,admSave,admDel,admTab,admPrice,admHide,myself,info:()=>info};
 })();
